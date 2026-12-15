@@ -1,55 +1,49 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nothing here!</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #ffffff;
-      color: #000000;
-      font-family: system-ui, -apple-system, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nothing here!</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #ffffff; color: #000000;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
 </head>
 <body>
-  <p>Nothing here!</p>
-  <span data-seg-0="Zg9v" hidden></span>
-  <span data-seg-1="YmFy" hidden></span>
-  <span data-seg-2="cXV1" hidden></span>
-  <span data-seg-3="eHl6" hidden></span>
-  <span data-seg-4="MTIz" hidden></span>
-  <span data-seg-5="YWJj" hidden></span>
-  <span data-seg-6="ZGVm" hidden></span>
-  <span data-seg-7="Z2hp" hidden></span>
-  <script>
-    (async () => {
-      const s = ["STr5j", "20vVe", "nUN/p", "4=", "CufCd", "MX7EE", "ylIHN", "smYCs", "p8b7I", "8SI0h", "GlrXh"];
-      const m = [8, 4, 2, 0, 9, 10, 5, 1, 6, 7, 3];
-      const ordered = m.map((_, k) => s[m[k]]).join("");
-      const bin = atob(ordered);
-      const rev = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        const k = (((0xA7 ^ ((i * 29) & 0xFF)) + ((i % 11) * 7)) ^ ((i * 3) & 0x1F)) & 0xFF;
-        rev[i] = bin.charCodeAt(i) ^ k;
-      }
-      const rawDeflate = rev.slice().reverse();
-      const ds = new DecompressionStream("deflate-raw");
-      const writer = ds.writable.getWriter();
-      writer.write(rawDeflate);
-      writer.close();
-      const plainBuf = await new Response(ds.readable).arrayBuffer();
-      const secret = new TextDecoder().decode(plainBuf);
-      const token = Symbol.for("nothing.here.flag");
-      window[token] = secret;
-    })();
-  </script>
+<p>Nothing here!</p>
+<script>
+(() => {
+  const blob = "LxMDG7QAd4aan1DfFPS2+qAuSP3IO6nlxs0jEfn4M1csko6/oudA9yA5FVGJYb7g6LRfF72nnQTkBZekUsd6nMgwSJWfsI1SjcwherOXQd4=";
+  const iterations = 600000;
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  window.unlock = async (word) => {
+    const raw = unb64(blob);
+    const salt = raw.slice(0, 16);
+    const iv = raw.slice(16, 28);
+    const data = raw.slice(28);
+    const base = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(word), "PBKDF2", false, ["deriveKey"]
+    );
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+    );
+    try {
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+      const msg = new TextDecoder().decode(plain);
+      console.log(msg);
+      return msg;
+    } catch (e) {
+      console.log("The door stays shut.");
+      return null;
+    }
+  };
+})();
+</script>
 </body>
 </html>
